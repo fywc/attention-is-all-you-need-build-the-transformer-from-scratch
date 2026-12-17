@@ -733,8 +733,34 @@ def zero_all_parameter_gradients(parameter_list):
     for param in parameter_list:
         param.grad = None
 
-# Step 71 - compute_batch_training_loss (not yet solved)
-# TODO: implement
+# Step 71 - compute_batch_training_loss
+def compute_batch_training_loss(src_batch, tgt_batch, model_params, config):
+    """One teacher-forced forward pass -> label-smoothed KL loss averaged over non-pad tokens.
+
+    model_params (read only; the same dict run_transformer_forward takes):
+      src_embedding, tgt_embedding, output_projection, encoder_layers, decoder_layers
+    config keys:
+      pad_id, start_id, vocab_size, smoothing, num_heads
+    """
+    # TODO: shift targets right, run the forward pass, build smoothed targets, and average the KL loss over non-pad tokens.
+    pad_id = config["pad_id"]
+    smoothing = config["smoothing"]
+
+    decoder_input = shift_targets_right_with_start_token(tgt_batch, config["start_id"])
+    log_probs = run_transformer_forward(
+        src_batch, decoder_input, model_params, config["num_heads"], pad_id
+    )
+
+    target_dist = build_uniform_smoothing_distribution(
+        log_probs.shape, config["vocab_size"], smoothing
+    ).to(device=log_probs.device)
+    target_dist = set_confidence_on_gold_tokens(
+        target_dist, tgt_batch, 1.0 - smoothing
+    )
+    target_dist = zero_pad_column_and_pad_token_rows(target_dist, tgt_batch, pad_id)
+
+    total_loss = compute_label_smoothed_kl_loss(log_probs, target_dist)
+    return average_loss_over_non_pad_tokens(total_loss, tgt_batch, pad_id)
 
 # Step 72 - run_training_step_with_backprop (not yet solved)
 # TODO: implement
