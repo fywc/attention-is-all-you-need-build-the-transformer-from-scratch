@@ -589,8 +589,12 @@ def shift_targets_right_with_start_token(target_ids, start_token_id):
     start_column = target_ids.new_full((target_ids.size(0), 1), start_token_id)
     return torch.cat((start_column, target_ids[:, :-1]), dim=1)
 
-# Step 57 - compute_noam_learning_rate (not yet solved)
-# TODO: implement
+# Step 57 - compute_noam_learning_rate
+def compute_noam_learning_rate(step, d_model, warmup_steps):
+    # TODO: return the Noam warmup learning rate for the given step.
+    warmup = step * warmup_steps ** -1.5
+    decay = step ** -0.5
+    return float(d_model ** -0.5 * min(warmup, decay))
 
 # Step 58 - build_uniform_smoothing_distribution (not yet solved)
 # TODO: implement
